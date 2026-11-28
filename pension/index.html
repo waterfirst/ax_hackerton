@@ -17,6 +17,7 @@
     .rule{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;margin:10px 0}.rule label{font-weight:700;font-size:.9rem}.rule small{display:block;color:var(--muted);font-weight:400}.input,input,select,textarea{width:100%;border:1px solid #bfcbd0;border-radius:7px;background:white;padding:9px 10px;color:var(--ink);font:inherit}.input:focus,input:focus,select:focus,textarea:focus{outline:3px solid #b9d7ee;border-color:var(--blue)}
     .asset-head,.asset{display:grid;grid-template-columns:minmax(110px,1.5fr) 88px minmax(110px,1fr) 84px;gap:8px;align-items:center}.asset-head{font-size:.76rem;font-weight:800;color:var(--muted);padding:0 0 7px}.asset{padding:9px 0;border-top:1px solid var(--line)}.asset input{padding:7px;font-size:.9rem}.asset input[type=number]{text-align:right}.delta{font-variant-numeric:tabular-nums;font-weight:750;text-align:right}.delta.ok{color:var(--green)}.delta.review{color:var(--amber)}.delta.empty{color:var(--muted)}
     .account-head,.account{display:grid;grid-template-columns:minmax(92px,1fr) minmax(112px,1.2fr) minmax(100px,1fr) minmax(100px,1fr);gap:8px;align-items:center}.account-head{font-size:.76rem;font-weight:800;color:var(--muted);padding:0 0 7px}.account{padding:9px 0;border-top:1px solid var(--line)}.account input{padding:7px;font-size:.88rem}.account input[type=number]{text-align:right}.pnl{font-variant-numeric:tabular-nums;text-align:right;font-weight:750}.pnl.plus{color:var(--red)}.pnl.minus{color:var(--blue)}
+    .holding-wrap{overflow-x:auto}.holding-head,.holding{min-width:800px;display:grid;grid-template-columns:130px minmax(150px,1.5fr) 74px 96px 112px 112px 82px;gap:8px;align-items:center}.holding-head{font-size:.74rem;font-weight:800;color:var(--muted);padding:0 0 7px}.holding{padding:9px 0;border-top:1px solid var(--line);font-size:.87rem}.holding input{padding:7px;font-size:.86rem}.holding input[type=number]{text-align:right}.holding-value,.holding-pnl,.holding-rate{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.loss-top{margin:0;padding:0;list-style:none}.loss-top li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0;font-size:.9rem}.loss-top li:first-child{border:0;padding-top:0}
     .bar{height:11px;border-radius:999px;background:#e0e7e9;overflow:hidden;margin:12px 0 6px}.fill{height:100%;background:linear-gradient(90deg,#23649e,#4b91bf);width:0;transition:width .25s}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:7px;padding:10px 13px;background:var(--ink);color:white;font:inherit;font-weight:750;cursor:pointer}.btn.secondary{background:white;color:var(--ink);border:1px solid #bfcbd0}.btn.danger{color:var(--red);border-color:#e2afac}.btn:hover{filter:brightness(1.08)}
     .review-box{border:1px solid var(--line);border-radius:8px;padding:14px;background:#f7fafb}.review-box strong{display:block}.review-box p{font-size:.9rem;margin:5px 0 0;color:var(--muted)}.check{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:.9rem}.check input{width:auto;margin-top:4px}
     .connection-list{list-style:none;margin:0;padding:0}.connection-list li{border-top:1px solid var(--line);padding:11px 0;font-size:.9rem}.connection-list li:first-child{border:0;padding-top:0}.tag{display:inline-block;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:800;margin-left:5px;background:#eaf3ef;color:var(--green)}.tag.manual{background:#fff3dc;color:var(--amber)}
@@ -54,6 +55,13 @@
       <div id="accounts"></div>
       <div class="actions"><button class="btn" id="saveAccounts">계좌 현황 저장</button><button class="btn secondary" id="addAccount">계좌 추가</button></div>
       <p class="muted" id="accountMessage" style="margin:14px 0 0"></p>
+    </article>
+
+    <article class="card" style="grid-column:1/-1">
+      <h2>계좌별 보유종목 · 가격·손실 추적</h2><p class="sub">현재가를 직접 갱신하면 평가금액·평가손익·수익률을 다시 계산한다. 가격 저장 시 계좌 합계와 스냅샷도 갱신된다.</p>
+      <div class="holding-wrap"><div class="holding-head"><span>계좌</span><span>종목</span><span>수량</span><span>현재가</span><span>평가금액</span><span>평가손익</span><span>수익률</span></div><div id="holdings"></div></div>
+      <div class="actions"><button class="btn" id="savePrices">가격 저장·손익 재계산</button><button class="btn secondary" id="addHolding">종목 추가</button></div>
+      <p class="muted" id="snapshotMessage" style="margin:14px 0 0"></p>
     </article>
 
     <article class="card">
@@ -97,6 +105,11 @@
     </article>
 
     <article class="card">
+      <h2>손실 집중도</h2><p class="sub">손실액이 큰 보유종목부터 ‘매도 우선순위’가 아니라 중복·목표비중·보유 근거를 검토한다.</p>
+      <ul class="loss-top" id="lossTop"></ul>
+    </article>
+
+    <article class="card">
       <h2>판단 기록</h2><p class="sub">나중에 ‘왜 바꿨는가’를 남겨 사후 합리화를 줄인다.</p><ul class="log-list" id="logs"></ul>
     </article>
 
@@ -116,7 +129,7 @@
     {name:'국내 주식', target:0, value:0}, {name:'해외 주식', target:0, value:0},
     {name:'채권·안정자산', target:0, value:0}, {name:'현금성 자산', target:0, value:0}
   ];
-  const defaults = {policy:{period:'분기',threshold:5,monthly:0,noPanic:true},accounts:[],assets:blankAssets(),logs:[]};
+  const defaults = {policy:{period:'분기',threshold:5,monthly:0,noPanic:true},accounts:[],holdings:[],snapshots:[],assets:blankAssets(),logs:[]};
   let state = load();
   function load(){ try { const saved=JSON.parse(localStorage.getItem(KEY)); return saved && Array.isArray(saved.assets) ? {...defaults,...saved,policy:{...defaults.policy,...saved.policy}} : structuredClone(defaults); } catch(_) { return structuredClone(defaults); } }
   function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
@@ -125,6 +138,20 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function accountTotal(){ return (state.accounts||[]).reduce((s,a)=>s+num(a.value),0); }
   function totals(){ const assetValue=state.assets.reduce((s,a)=>s+num(a.value),0), target=state.assets.reduce((s,a)=>s+num(a.target),0); return {value:assetValue||accountTotal(),target,assetValue}; }
+  const accountKey = a => a.id || [a.institution,a.type].join('|');
+  const holdingValue = h => num(h.qty) * num(h.price);
+  const holdingCost = h => num(h.cost) || (num(h.value) - num(h.pnl));
+  const holdingPnl = h => holdingValue(h) - holdingCost(h);
+  const holdingRate = h => holdingCost(h) ? holdingPnl(h) / holdingCost(h) * 100 : 0;
+  function holdingAccount(h){ const a=(state.accounts||[]).find(a=>accountKey(a)===h.accountId); return a ? `${a.institution} · ${a.type}` : h.accountId||'미분류'; }
+  function syncAccountsFromHoldings(){
+    const groups={}; (state.holdings||[]).forEach(h=>{const k=h.accountId||''; if(!k)return;groups[k]||(groups[k]={value:0,pnl:0});groups[k].value+=holdingValue(h);groups[k].pnl+=holdingPnl(h);});
+    (state.accounts||[]).forEach(a=>{const g=groups[accountKey(a)];if(g){a.value=Math.round(g.value);a.pnl=Math.round(g.pnl);}});
+  }
+  function addSnapshot(){
+    const value=(state.holdings||[]).reduce((s,h)=>s+holdingValue(h),0), pnl=(state.holdings||[]).reduce((s,h)=>s+holdingPnl(h),0);
+    if(!value)return; state.snapshots=state.snapshots||[]; state.snapshots.unshift({date:new Date().toLocaleString('ko-KR'),value:Math.round(value),pnl:Math.round(pnl)}); state.snapshots=state.snapshots.slice(0,36);
+  }
   function calc(a,total){ const actual=total ? num(a.value)/total*100 : 0; return {actual,delta:actual-num(a.target)}; }
   function renderAssets(){
     const total=totals().value, threshold=num(state.policy.threshold);
@@ -138,6 +165,17 @@
     const value=accountTotal(), pnl=accounts.reduce((s,a)=>s+num(a.pnl),0);
     $('accountMessage').textContent=accounts.length ? `${accounts.length}개 계좌 · 평가금액 ${won(value)} · 평가손익 ${pnl>=0?'+':''}${won(pnl)}` : '계좌번호와 상품별 개인정보는 입력하지 않아도 돼.';
   }
+  function renderHoldings(){
+    const hs=state.holdings||[];
+    const options=(state.accounts||[]).map(a=>`<option value="${esc(accountKey(a))}">${esc(a.institution)} · ${esc(a.type)}</option>`).join('');
+    $('holdings').innerHTML=hs.length ? hs.map((h,i)=>{const value=holdingValue(h),pnl=holdingPnl(h),rate=holdingRate(h),cls=pnl>=0?'plus':'minus';return `<div class="holding"><select aria-label="계좌" data-hi="${i}" data-hk="accountId">${options.replace(`value="${esc(h.accountId)}"`,`value="${esc(h.accountId)}" selected`)}</select><input aria-label="종목명" value="${esc(h.name)}" data-hi="${i}" data-hk="name"><input aria-label="수량" type="number" min="0" step="1" value="${num(h.qty)}" data-hi="${i}" data-hk="qty"><input aria-label="현재가" type="number" min="0" step="1" value="${num(h.price)}" data-hi="${i}" data-hk="price"><span class="holding-value">${won(value)}</span><span class="holding-pnl ${cls}">${pnl>=0?'+':''}${won(pnl)}</span><span class="holding-rate ${cls}">${rate>=0?'+':''}${rate.toFixed(2)}%</span></div>`;}).join(''):'<div class="empty">아직 저장된 보유종목이 없어. 비공개 가져오기 파일을 불러오거나 종목 추가를 눌러줘.</div>';
+    document.querySelectorAll('[data-hi]').forEach(input=>input.addEventListener('input',e=>{const h=state.holdings[+e.target.dataset.hi],k=e.target.dataset.hk;h[k]=(k==='name'||k==='accountId')?e.target.value:num(e.target.value);}));
+    const latest=(state.snapshots||[])[0]; $('snapshotMessage').textContent=latest?`최근 가격 스냅샷: ${latest.date} · ${won(latest.value)} · 평가손익 ${latest.pnl>=0?'+':''}${won(latest.pnl)}`:'가격을 저장하면 첫 스냅샷이 남아.';
+  }
+  function renderLossTop(){
+    const losses=(state.holdings||[]).map(h=>({h,pnl:holdingPnl(h),rate:holdingRate(h)})).sort((a,b)=>a.pnl-b.pnl).slice(0,5);
+    $('lossTop').innerHTML=losses.length?losses.map(({h,pnl,rate})=>`<li><span><strong>${esc(h.name)}</strong><br><span class="muted">${esc(holdingAccount(h))}</span></span><span class="minus">${won(pnl)}<br>${rate.toFixed(2)}%</span></li>`).join(''):'<li class="empty">보유종목을 불러오면 손실 집중도를 표시해.</li>';
+  }
   function renderSummary(redraw=true){
     const t=totals(), threshold=num(state.policy.threshold), hasPlan=t.target===100, out=state.assets.filter(a=>t.value && Math.abs(calc(a,t.value).delta)>=threshold);
     $('total').textContent=won(t.value); $('fundedBar').style.width=Math.min(100,t.target)+'%';
@@ -148,7 +186,7 @@
     $('reviewDot').className='dot '+(out.length?'warn':''); $('reviewHeadline').textContent=$('reviewState').textContent; $('reviewDetail').textContent=$('reviewText').textContent;
     $('allocationMessage').textContent=hasPlan?'목표 합계가 맞아. 저장하면 이탈폭을 다시 계산해.':'목표 합계가 100%가 되어야 검토 기준이 유효해.';
     renderProposal(t,hasPlan,out);
-    if(redraw) { renderAssets(); renderAccounts(); } renderLogs();
+    if(redraw) { renderAssets(); renderAccounts(); renderHoldings(); } renderLossTop(); renderLogs();
   }
   function renderProposal(t,hasPlan,out){
     if(!state.accounts?.length){$('proposalHeadline').textContent='계좌 현황을 먼저 입력해.';$('proposalDetail').textContent='증권사별 평가금액과 손익이 있어야 전체 규모를 확인할 수 있어.';return;}
@@ -165,6 +203,8 @@
   $('addAsset').onclick=()=>{state.assets.push({name:'새 자산군',target:0,value:0});renderSummary();};
   $('saveAccounts').onclick=()=>{save();renderSummary();alert('계좌별 현황을 이 브라우저에 저장했어.');};
   $('addAccount').onclick=()=>{state.accounts.push({institution:'증권사',type:'계좌 유형',value:0,pnl:0});renderSummary();};
+  $('savePrices').onclick=()=>{syncAccountsFromHoldings();addSnapshot();save();renderSummary();alert('가격·손익·계좌합계를 저장했어.');};
+  $('addHolding').onclick=()=>{state.holdings.push({accountId:state.accounts?.length?accountKey(state.accounts[0]):'',name:'새 종목',qty:0,price:0,cost:0});renderSummary();};
   $('addLog').onclick=()=>{ const note=$('reviewNote').value.trim(); const date=new Date().toLocaleDateString('ko-KR'); state.logs.unshift({date,title:$('reviewed').checked?'검토 완료 기록':'관찰 기록',note:note||'메모 없이 기록됨'}); save(); $('reviewNote').value=''; $('reviewed').checked=false; renderSummary(); };
   $('exportBtn').onclick=()=>{const b=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pension-flight-plan-backup.json';a.click();URL.revokeObjectURL(a.href);};
   $('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.assets))throw Error();state={...defaults,...d,policy:{...defaults.policy,...d.policy}};save();hydrate();alert('백업을 불러왔어.');}catch(_){alert('올바른 백업 파일이 아니야.');}};r.readAsText(file);};
