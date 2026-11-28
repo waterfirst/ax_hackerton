@@ -19,6 +19,7 @@
     .account-head,.account{display:grid;grid-template-columns:minmax(92px,1fr) minmax(112px,1.2fr) minmax(100px,1fr) minmax(100px,1fr);gap:8px;align-items:center}.account-head{font-size:.76rem;font-weight:800;color:var(--muted);padding:0 0 7px}.account{padding:9px 0;border-top:1px solid var(--line)}.account input{padding:7px;font-size:.88rem}.account input[type=number]{text-align:right}.pnl{font-variant-numeric:tabular-nums;text-align:right;font-weight:750}.pnl.plus{color:var(--red)}.pnl.minus{color:var(--blue)}
     .bar{height:11px;border-radius:999px;background:#e0e7e9;overflow:hidden;margin:12px 0 6px}.fill{height:100%;background:linear-gradient(90deg,#23649e,#4b91bf);width:0;transition:width .25s}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:7px;padding:10px 13px;background:var(--ink);color:white;font:inherit;font-weight:750;cursor:pointer}.btn.secondary{background:white;color:var(--ink);border:1px solid #bfcbd0}.btn.danger{color:var(--red);border-color:#e2afac}.btn:hover{filter:brightness(1.08)}
     .review-box{border:1px solid var(--line);border-radius:8px;padding:14px;background:#f7fafb}.review-box strong{display:block}.review-box p{font-size:.9rem;margin:5px 0 0;color:var(--muted)}.check{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:.9rem}.check input{width:auto;margin-top:4px}
+    .connection-list{list-style:none;margin:0;padding:0}.connection-list li{border-top:1px solid var(--line);padding:11px 0;font-size:.9rem}.connection-list li:first-child{border:0;padding-top:0}.tag{display:inline-block;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:800;margin-left:5px;background:#eaf3ef;color:var(--green)}.tag.manual{background:#fff3dc;color:var(--amber)}
     .log-list{list-style:none;padding:0;margin:0}.log-list li{border-top:1px solid var(--line);padding:12px 0}.log-list li:first-child{border:0;padding-top:0}.log-date{font-size:.76rem;color:var(--muted);display:block}.log-title{font-weight:750}.empty{color:var(--muted);font-size:.9rem;padding:10px 0}
     .foot{margin-top:22px;color:var(--muted);font-size:.8rem}.privacy{display:inline-block;margin-top:8px;color:var(--green);font-weight:800}
     @media(max-width:760px){.top,.hero{display:block}.back{display:inline-block;margin-top:15px}.grid{grid-template-columns:1fr}.hero>*+*{margin-top:20px}.asset-head,.asset{grid-template-columns:1.2fr 70px 1fr 64px;font-size:.81rem}.account-head,.account{grid-template-columns:1fr 1.1fr 1fr 1fr;font-size:.76rem}.shell{padding:20px 13px 52px}.card{padding:17px}}
@@ -56,6 +57,15 @@
     </article>
 
     <article class="card">
+      <h2>실시간 동기화</h2><p class="sub">API 키·계좌번호는 이 공개 사이트에 입력하지 않는다. 읽기 전용 개인 서버에서만 연결한다.</p>
+      <ul class="connection-list">
+        <li><strong>한국투자증권 IRP·일반계좌</strong><span class="tag">읽기 전용 API 가능</span><br><span class="muted">개인 서버가 잔고·시세만 조회해 이 화면에 전달하는 방식. 주문 API는 연결하지 않는다.</span></li>
+        <li><strong>한국투자증권 DC 퇴직연금</strong><span class="tag manual">자동 조회 제한</span><br><span class="muted">DC 가입자 계좌는 공식 샘플의 API 제한 대상이다. 앱 화면 또는 내보낸 파일로 수동 갱신한다.</span></li>
+        <li><strong>삼성증권 개인연금</strong><span class="tag manual">수동 갱신</span><br><span class="muted">개인 개발자용 공개 트레이딩 API를 확인하지 못했다. 월간 잔고 화면·내보내기 파일로 갱신한다.</span></li>
+      </ul>
+    </article>
+
+    <article class="card">
       <h2>목표와 현황</h2><p class="sub">자산군 이름·목표비중·현재 평가금액을 직접 입력해. 목표 합계는 100%여야 해.</p>
       <div class="asset-head"><span>자산군</span><span>목표 %</span><span>현재 금액 (원)</span><span>이탈</span></div>
       <div id="assets"></div>
@@ -69,6 +79,11 @@
       <label class="check"><input type="checkbox" id="reviewed"><span>이번 검토에서 계좌 내 상품·수수료·세금·위험등급·개인 상황을 따로 확인했다.</span></label>
       <label class="muted" for="reviewNote">검토 메모</label><textarea id="reviewNote" rows="3" placeholder="예: 급락 당일이라 거래하지 않고 다음 정기 검토일까지 관찰"></textarea>
       <div class="actions"><button class="btn" id="addLog">검토 기록 남기기</button></div>
+    </article>
+
+    <article class="card">
+      <h2>투자 제안 전 검토</h2><p class="sub">종목 추천보다 먼저, 연금의 목표·중복·이탈을 확인한다. 결과는 실행 지시가 아니다.</p>
+      <div class="review-box"><strong id="proposalHeadline">데이터를 확인하는 중이야.</strong><p id="proposalDetail"></p></div>
     </article>
 
     <article class="card">
@@ -122,7 +137,15 @@
     $('reviewText').textContent=!hasPlan||!t.value?'목표와 현재 잔액을 모두 입력해.':out.length?`${out.map(a=>a.name).join(', ')}: 목표 대비 ±${threshold}%p 이상 이탈. 실제 거래 전 별도 확인 필요.`:`어느 자산군도 ±${threshold}%p 이탈하지 않았어.`;
     $('reviewDot').className='dot '+(out.length?'warn':''); $('reviewHeadline').textContent=$('reviewState').textContent; $('reviewDetail').textContent=$('reviewText').textContent;
     $('allocationMessage').textContent=hasPlan?'목표 합계가 맞아. 저장하면 이탈폭을 다시 계산해.':'목표 합계가 100%가 되어야 검토 기준이 유효해.';
+    renderProposal(t,hasPlan,out);
     if(redraw) { renderAssets(); renderAccounts(); } renderLogs();
+  }
+  function renderProposal(t,hasPlan,out){
+    if(!state.accounts?.length){$('proposalHeadline').textContent='계좌 현황을 먼저 입력해.';$('proposalDetail').textContent='증권사별 평가금액과 손익이 있어야 전체 규모를 확인할 수 있어.';return;}
+    if(!hasPlan){$('proposalHeadline').textContent='지금은 종목 제안보다 목표비중 설정이 먼저야.';$('proposalDetail').textContent='현재 총액은 확인됐지만 자산군별 목표가 0%라 리밸런싱 판단을 할 근거가 없어. 국내·해외주식, 채권·안정자산, 현금 등 목표를 합계 100%로 정해줘.';return;}
+    if(!t.assetValue){$('proposalHeadline').textContent='계좌 총액은 있지만 자산군 분해가 필요해.';$('proposalDetail').textContent='계좌별 금액과 별도로 실제 자산군별 평가금액을 입력하면, 목표 대비 이탈만 검토 후보로 표시해.';return;}
+    if(out.length){$('proposalHeadline').textContent='이탈 자산군은 정기 검토 후보야.';$('proposalDetail').textContent='검토 기준을 넘은 자산군: '+out.map(a=>a.name).join(', ')+'. 세금·상품제약·수수료·위험등급을 확인한 뒤에만 사람이 결정해.';return;}
+    $('proposalHeadline').textContent='현재는 사전 기준 안에 있어.';$('proposalDetail').textContent='급등락이나 손실률 자체로 거래를 제안하지 않는다. 다음 '+state.policy.period+' 검토일까지 기록·관찰을 유지해.';
   }
   function renderLogs(){ const logs=state.logs||[]; $('logs').innerHTML=logs.length?logs.slice(0,8).map(l=>`<li><span class="log-date">${esc(l.date)}</span><span class="log-title">${esc(l.title)}</span><div class="muted">${esc(l.note)}</div></li>`).join(''):'<li class="empty">아직 검토 기록이 없어.</li>'; $('logState').textContent=logs.length?`최근 기록 ${logs[0].date}`:'아직 기록이 없어.'; }
   function hydrate(){ $('reviewPeriod').value=state.policy.period; $('threshold').value=state.policy.threshold; $('monthly').value=state.policy.monthly||''; $('noPanic').checked=Boolean(state.policy.noPanic); renderSummary(); }
